@@ -1,0 +1,17 @@
+flowchart LR
+  U[用户/课程资料] --> F[React 前端工作台]
+  F --> A[FastAPI 后端]
+  A --> P[PDF/PPT/Markdown/Tex 解析]
+  P --> C[文本清洗与分块]
+  C --> D[(SQLite: materials/chunks)]
+  Q[用户问题] --> A
+  A --> R[BM25 风格检索与 citation 构造]
+  R --> L[DeepSeek/OpenAI-compatible LLM]
+  L --> F
+  A --> E[排考时间保存]
+  E --> O[OpenClaw CLI]
+  A --> O[OpenClaw CLI]
+  O --> G[全局复习日历]
+  G --> T[当天详细计划]
+  G --> D
+  T --> D

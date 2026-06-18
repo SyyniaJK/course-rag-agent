@@ -1,0 +1,817 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Course RAG Learning Companion 汇报课件</title>
+  <style>
+    :root {
+      --pink: #E799B0;
+      --pink-strong: #B93663;
+      --pink-soft: #FFF2F6;
+      --ink: #17202A;
+      --muted: #55606B;
+      --line: #EFC4D1;
+      --blue: #234E70;
+      --green: #176C5D;
+      --paper: #FFFFFF;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #fff;
+      color: var(--ink);
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", Arial, sans-serif;
+    }
+
+    body {
+      background:
+        linear-gradient(90deg, rgba(231, 153, 176, 0.16), transparent 34%),
+        linear-gradient(180deg, #fff, #fff8fa);
+    }
+
+    .deck {
+      width: 100vw;
+      height: 100vh;
+      position: relative;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: none;
+      place-items: center;
+      padding: 3.2vh 4vw;
+    }
+
+    .slide.active { display: grid; }
+
+    .canvas {
+      width: min(100%, calc(100vh * 16 / 9));
+      aspect-ratio: 16 / 9;
+      position: relative;
+      overflow: hidden;
+      background: var(--paper);
+      border: 1px solid rgba(231, 153, 176, 0.54);
+      box-shadow: 0 18px 42px rgba(185, 54, 99, 0.13);
+      padding: 34px 46px 28px 56px;
+    }
+
+    .canvas::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 14px;
+      background: var(--pink);
+    }
+
+    h1, h2, h3, p { margin: 0; }
+
+    h1 {
+      font-size: 52px;
+      line-height: 1.12;
+      letter-spacing: 0;
+      max-width: 1040px;
+    }
+
+    h2 {
+      font-size: 37px;
+      line-height: 1.12;
+      letter-spacing: 0;
+      padding-bottom: 12px;
+      border-bottom: 3px solid var(--line);
+      margin-bottom: 16px;
+    }
+
+    h3 {
+      font-size: 22px;
+      line-height: 1.2;
+      color: var(--pink-strong);
+      margin-bottom: 10px;
+    }
+
+    p, li {
+      font-size: 21px;
+      line-height: 1.3;
+    }
+
+    ul {
+      margin: 0;
+      padding-left: 1.08em;
+    }
+
+    li { margin-bottom: 9px; }
+
+    .kicker {
+      color: var(--pink-strong);
+      font-weight: 800;
+      font-size: 21px;
+      margin-bottom: 12px;
+    }
+
+    .lead {
+      font-size: 27px;
+      line-height: 1.34;
+      color: #25313D;
+      max-width: 990px;
+      margin-top: 18px;
+    }
+
+    .sub {
+      font-size: 19px;
+      color: var(--muted);
+      line-height: 1.32;
+    }
+
+    .grid {
+      display: grid;
+      gap: 16px;
+      height: calc(100% - 76px);
+      min-height: 0;
+    }
+
+    .g2 { grid-template-columns: 1fr 1fr; }
+    .g2-left { grid-template-columns: 1.18fr 0.82fr; }
+    .g2-right { grid-template-columns: 0.82fr 1.18fr; }
+    .g3 { grid-template-columns: repeat(3, 1fr); }
+    .g4 { grid-template-columns: repeat(4, 1fr); }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 16px 18px;
+      min-height: 0;
+    }
+
+    .soft { background: var(--pink-soft); }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 22px;
+      align-items: stretch;
+      height: calc(100% - 24px);
+    }
+
+    .hero-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .shot {
+      width: 100%;
+      height: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+    }
+
+    .shot img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .shot.full img { object-fit: contain; }
+
+    .caption {
+      font-size: 15px;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 6px;
+      line-height: 1.25;
+    }
+
+    .image-wrap {
+      display: grid;
+      grid-template-rows: 1fr auto;
+      min-height: 0;
+    }
+
+    .metric-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 13px 10px;
+      text-align: center;
+    }
+
+    .num {
+      display: block;
+      color: var(--pink-strong);
+      font-weight: 900;
+      font-size: 35px;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .label {
+      font-size: 16px;
+      color: var(--muted);
+      line-height: 1.2;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .chip {
+      border: 1px solid var(--line);
+      color: var(--pink-strong);
+      background: #fff;
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 17px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .flow {
+      display: grid;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .flow.cols5 { grid-template-columns: repeat(5, 1fr); }
+    .flow.cols4 { grid-template-columns: repeat(4, 1fr); }
+    .flow.cols3 { grid-template-columns: repeat(3, 1fr); }
+
+    .node {
+      border: 1px solid var(--line);
+      border-top: 8px solid var(--pink);
+      border-radius: 8px;
+      background: #fff;
+      padding: 14px 13px;
+      min-height: 112px;
+      position: relative;
+    }
+
+    .node b {
+      display: block;
+      font-size: 20px;
+      margin-bottom: 7px;
+      color: var(--ink);
+    }
+
+    .node span {
+      display: block;
+      color: var(--muted);
+      font-size: 17px;
+      line-height: 1.28;
+    }
+
+    .arrow-row {
+      display: grid;
+      grid-template-columns: 1fr 34px 1fr 34px 1fr;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .arrow {
+      color: var(--pink-strong);
+      font-size: 34px;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    .band {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .band .panel {
+      padding: 15px 16px;
+      min-height: 116px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .band h3 { font-size: 21px; }
+    .band p {
+      font-size: 18px;
+      line-height: 1.32;
+      color: var(--muted);
+    }
+
+    .callout {
+      border-left: 7px solid var(--pink);
+      padding-left: 18px;
+      font-weight: 800;
+      font-size: 27px;
+      line-height: 1.34;
+      color: #25313D;
+    }
+
+    .dense-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .dense-card p,
+    .dense-card li {
+      font-size: 22px;
+      line-height: 1.34;
+    }
+
+    .tall-figure {
+      padding: 8px;
+      background: #fff;
+    }
+
+    .footer {
+      position: absolute;
+      left: 56px;
+      right: 46px;
+      bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 14px;
+      pointer-events: none;
+    }
+
+    .print-hint {
+      position: fixed;
+      top: 14px;
+      right: 16px;
+      z-index: 9;
+      background: rgba(255,255,255,0.92);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 14px;
+    }
+
+    .thanks {
+      height: 100%;
+      display: grid;
+      place-items: center;
+      text-align: center;
+    }
+
+    .thanks h1 {
+      font-size: 72px;
+      color: var(--pink-strong);
+      margin-bottom: 24px;
+    }
+
+    .thanks p {
+      font-size: 30px;
+      color: var(--ink);
+    }
+
+    @media print {
+      html, body {
+        overflow: visible;
+        background: #fff;
+      }
+      .print-hint { display: none; }
+      .deck { height: auto; }
+      .slide {
+        display: grid !important;
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        padding: 0;
+        page-break-after: always;
+      }
+      .canvas {
+        width: 100vw;
+        height: 100vh;
+        border: 0;
+        box-shadow: none;
+      }
+      @page {
+        size: 16in 9in;
+        margin: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-hint">←/→ 或空格翻页，P 打印导出 PDF</div>
+  <main class="deck">
+    <section class="slide active">
+      <div class="canvas">
+        <div class="hero-grid">
+          <div class="hero-card">
+            <div class="kicker">《机器学习》课程项目汇报</div>
+            <h1>Course RAG Learning Companion</h1>
+            <p class="lead">面向课程资料管理、RAG 问答、错题考点、模拟卷与 OpenClaw 复习规划的一体化智能学习工作台。</p>
+            <div class="metric-row">
+              <div class="metric"><span class="num">6</span><span class="label">预置课程</span></div>
+              <div class="metric"><span class="num">13</span><span class="label">ready 资料</span></div>
+              <div class="metric"><span class="num">204</span><span class="label">检索块</span></div>
+              <div class="metric"><span class="num">153</span><span class="label">学习任务</span></div>
+            </div>
+          </div>
+          <div class="image-wrap">
+            <div class="shot"><img src="MLpic/frontendhome.png" alt="系统前端首页" /></div>
+            <div class="caption">系统首页：课程入口、Agent 输入区与主要功能模块</div>
+          </div>
+        </div>
+        <div class="footer"><span>FastAPI · SQLite · React/Vite · BM25 · LLM · OpenClaw</span><span>1 / 13</span></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="canvas">
+        <h2>课程要求与创新点先对齐</h2>
+        <div class="grid g2" style="height: 314px;">
+          <div class="panel soft">
+            <h3>课程项目要求</h3>
+            <ul>
+              <li>使用 OpenClaw 或 Seedance 完成自选方向内容。</li>
+              <li>项目成果与实施报告共同构成课程项目成绩。</li>
+              <li>报告需覆盖实施方案、制作过程、结果分析。</li>
+              <li>验收关注功能实现、性能指标、规范可靠性与理论水平。</li>
+            </ul>
+          </div>
+          <div class="panel">
+            <h3>本项目对应创新</h3>
+            <ul>
+              <li>把 OpenClaw 放入复习规划主流程，而非只作为聊天入口。</li>
+              <li>建立资料、问答、错题、考点、试卷、排考、日历闭环。</li>
+              <li>RAG 回答返回 citation、高亮词和 chunk 详情。</li>
+              <li>必考点/不考点约束模拟卷与复习计划生成。</li>
+              <li>资料质量检查和 OpenClaw 审计提升可验收性。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="band">
+          <div class="panel"><h3>可运行成果</h3><p>前端页面、后端 API、数据库和测试齐备。</p></div>
+          <div class="panel"><h3>理论支撑</h3><p>RAG、BM25、智能体规划、约束生成。</p></div>
+          <div class="panel"><h3>工程规范</h3><p>清晰表结构、REST API、状态字段和 fallback。</p></div>
+          <div class="panel"><h3>答辩展示</h3><p>截图、流程图和运行数据均来自项目文件。</p></div>
+        </div>
+        <div class="footer"><span>先列要求与创新点，后续逐项展开</span><span>2 / 13</span></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="canvas">
+        <h2>设计思路：从资料管理到复习闭环</h2>
+        <div class="flow cols5" style="height: 172px;">
+          <div class="node"><b>资料入库</b><span>PDF、PPT/PPTX、MD、TXT、TeX 文本抽取与分块。</span></div>
+          <div class="node"><b>可追溯问答</b><span>BM25 风格检索课程 chunk，生成带引用中文回答。</span></div>
+          <div class="node"><b>错题考点</b><span>保存错题、知识点、错误原因、必考点和不考点。</span></div>
+          <div class="node"><b>模拟训练</b><span>按范围约束生成 Markdown 或 LaTeX 模拟卷。</span></div>
+          <div class="node"><b>复习规划</b><span>OpenClaw 结合排考与课程上下文生成任务日历。</span></div>
+        </div>
+        <div class="grid g2" style="height: 300px; margin-top: 18px;">
+          <div class="panel soft">
+            <h3>核心原则</h3>
+            <p class="callout">资料先入库，回答有依据，复习可追踪，规划可审计。</p>
+          </div>
+          <div class="panel">
+            <h3>为什么不是普通聊天机器人</h3>
+            <ul>
+              <li>回答必须来自课程资料检索结果。</li>
+              <li>学习状态进入结构化数据库，而不是停留在对话历史。</li>
+              <li>OpenClaw 输出保存为日历、任务和审计记录，可继续重排。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer"><span>系统闭环覆盖课程项目成果和报告分析两部分</span><span>3 / 13</span></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="canvas">
+        <h2>总体架构：前端、后端、数据与智能体分层</h2>
+        <div class="grid" style="grid-template-rows: 370px 1fr;">
+          <div class="shot"><img src="MLpic/B2后端模块架构图.png" alt="后端模块架构图" /></div>
+          <div class="band">
+            <div class="panel"><h3>前端层</h3><p>React/Vite 工作台承载资料库、问答、日历、报告与用户完整操作流程。</p></div>
+            <div class="panel"><h3>服务层</h3><p>FastAPI 统一提供课程、资料解析、检索问答、模拟卷和规划 API。</p></div>
+            <div class="panel"><h3>数据层</h3><p>SQLite 保存课程、chunk、错题、考点、排考、复习任务和审计记录。</p></div>
+            <div class="panel"><h3>智能体层</h3><p>LLM 负责生成与清洗，OpenClaw 负责跨课程复习调度和每日细化。</p></div>
+          </div>
+        </div>
+        <div class="footer"><span>宽图完整展示，不裁切</span><span>4 / 13</span></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="canvas">
+        <h2>数据模型：支撑可追溯与可重排</h2>
+        <div class="grid g2-left">
+          <div class="panel soft">
+            <div class="arrow-row">
+              <div class="node"><b>courses</b><span>课程与学期</span></div>
+              <div class="arrow">→</div>
+              <div class="node"><b>materials</b><span>上传资料元数据</span></div>
+              <div class="arrow">→</div>
+              <div class="node"><b>chunks</b><span>RAG 检索证据</span></div>
+            </div>
+            <div class="arrow-row" style="margin-top: 18px;">
+              <div class="node"><b>wrong_questions</b><span>错题与掌握状态</span></div>
+              <div class="arrow">→</div>
+              <div class="node"><b>exam_scope</b><span>必考/不考约束</span></div>
+              <div class="arrow">→</div>
+              <div class="node"><b>mock_exams</b><span>约束式练习材料</span></div>
+            </div>
+            <div class="arrow-row" style="margin-top: 18px;">
+              <div class="node"><b>exam_schedules</b><span>现实排考时间</span></div>
+              <div class="arrow">→</div>
+              <div class="node"><b>study_tasks</b><span>跨课程任务日历</span></div>
+              <div class="arrow">→</div>
+              <div class="node"><b>openclaw_runs</b><span>prompt 与响应审计</span></div>
+            </div>
+          </div>
+          <div class="image-wrap">
+            <div class="shot full"><img src="MLpic/B5数据模型关系图.png" alt="数据模型关系图" /></div>
+            <div class="caption">原始数据模型图完整保留；左侧重画为适合 16:9 汇报的横向闭环</div>
+          </div>
+        </div>
+        <div class="footer"><span>数据模型让每次问答、命题和规划都能回查来源</span><span>5 / 13</span></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="canvas">
+        <h2>RAG 问答：先检索，再生成，再引用</h2>
+        <div class="grid g2-right">
+          <div class="image-wrap">
+            <div class="shot full"><img src="MLpic/raganswercitations.png" alt="RAG 回答与引用截图" /></div>
+            <div class="caption">回答、citation 卡片和高亮词完整展示</div>
+          </div>
+          <div class="panel soft">
+            <div class="flow cols4">
+              <div class="node"><b>1 过滤</b><span>按课程、资料类型读取候选 chunk。</span></div>
+              <div class="node"><b>2 评分</b><span>BM25 风格计算词频、IDF 和长度归一。</span></div>
+              <div class="node"><b>3 生成</b><span>Top-k 片段进入带编号上下文 prompt。</span></div>
+              <div class="node"><b>4 追溯</b><span>返回 citation、chunk ID 和高亮词。</span></div>
+            </div>
+            <div class="panel" style="margin-top: 16px;">
+              <h3>理论价值</h3>
+              <ul>
+                <li>降低大模型脱离课程资料回答的幻觉风险。</li>
+                <li>让用户能检查答案依据，而不只是接受结论。</li>
+                <li>资料不足时明确提示知识库依据不足。</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="footer"><span>RAG 是本系统问答可靠性的核心</span><span>6 / 13</span></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="canvas">
+        <h2>RAG 逻辑图：适配 16:9 的横向展示</h2>
+        <div class="grid g2-left">
+          <div class="panel soft dense-card">
+            <div class="flow cols3" style="height: 170px;">
+              <div class="node"><b>用户问题</b><span>选择课程后输入问题，系统不直接让模型凭记忆回答。</span></div>
+              <div class="node"><b>候选检索</b><span>按课程与资料类型读取候选 chunk，过滤无关材料。</span></div>
+              <div class="node"><b>BM25 排序</b><span>依据词频、IDF 与长度归一召回最相关片段。</span></div>
+            </div>
+            <div class="flow cols3" style="height: 170px; margin-top: 14px;">
+              <div class="node"><b>上下文构造</b><span>Top-k 片段带来源编号进入中文回答 prompt。</span></div>
+              <div class="node"><b>LLM 生成</b><span>回答必须围绕检索证据组织，资料不足则明确说明。</span></div>
+              <div class="node"><b>引用追踪</b><span>返回 citation、chunk ID、高亮词与错题本提示。</span></div>
+            </div>
+            <div class="panel" style="margin-top: 14px;">
+              <h3>工程实现点</h3>
+              <ul>
+                <li>解析器支持多格式文本抽取，边界明确：当前不做 OCR。</li>
+                <li>chunk 同时保存原文和 token_text，便于检索、引用和页面展示。</li>
+              </ul>
+            </div>
+          </div>
+          <div class="image-wrap">
+            <div class="shot full tall-figure"><img src="MLpic/B3RAG 问答逻辑图.png" alt="RAG 问答逻辑图原图" /></div>
+            <div class="caption">原始 RAG 竖版逻辑图完整保留，不裁切</div>
+          </div>
+        </div>
+        <div class="footer"><span>长图不强行撑满；关键逻辑用横向流程图表达</span><span>7 / 13</span></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="canvas">
+        <h2>OpenClaw：把排考转化为复习日历</h2>
+        <div class="grid g2-right">
+          <div class="image-wrap">
+            <div class="shot full tall-figure"><img src="MLpic/B4OpenClaw 排考与复习日历逻辑图.png" alt="OpenClaw 排考与复习日历逻辑图" /></div>
+            <div class="caption">原始 OpenClaw 竖版逻辑图完整保留，不裁切</div>
+          </div>
+          <div class="panel soft dense-card">
+            <div class="flow cols3" style="height: 170px;">
+              <div class="node"><b>排考保存</b><span>保存考试时间、地点、备注和是否参与复习规划。</span></div>
+              <div class="node"><b>上下文汇总</b><span>读取资料、错题、必考点、不考点和检索片段。</span></div>
+              <div class="node"><b>OpenClaw 调度</b><span>构造全局日历 prompt，生成跨课程复习安排。</span></div>
+            </div>
+            <div class="flow cols3" style="height: 170px; margin-top: 14px;">
+              <div class="node"><b>任务落库</b><span>解析日期、时段、课程 ID、标题和任务详情。</span></div>
+              <div class="node"><b>重排机制</b><span>保留已完成任务，只重新规划未完成部分。</span></div>
+              <div class="node"><b>每日细化</b><span>生成上午、下午、晚上三个时段的执行计划。</span></div>
+            </div>
+            <div class="image-wrap" style="height: 174px; margin-top: 14px;">
+              <div class="shot"><img src="MLpic/examcalendar.png" alt="考试日历截图" /></div>
+            </div>
+          </div>
+        </div>
+        <div class="footer"><span>OpenClaw 是系统规划能力，不是附属聊天窗口</span><span>8 / 13</span></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="canvas">
+        <h2>OpenClaw 结果：从计划到当天执行</h2>
+        <div class="grid g3">
+          <div class="image-wrap">
+            <div class="shot"><img src="MLpic/openclawplanner.png" alt="OpenClaw 单课程规划截图" /></div>
+            <div class="caption">单课程规划：步骤、用量、审计记录</div>
+          </div>
+          <div class="image-wrap">
+            <div class="shot full"><img src="MLpic/dailyplan.png" alt="每日计划截图" /></div>
+            <div class="caption">当天详细计划：按上午、下午、晚上拆解</div>
+          </div>
+          <div class="panel soft">
+            <h3>实现价值</h3>
+            <ul>
+              <li>把现实考试日期转化为可计算约束。</li>
+              <li>根据课程资料、错题和考点安排优先级。</li>
+              <li>重排时保留已完成任务，响应真实学习进度。</li>
+              <li>输出保存到数据库，可回放、可复核、可继续细化。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer"><span>复习计划不再是一次性文本，而是可持续维护的任务系统</span><span>9 / 13</span></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="canvas">
+        <h2>前端工作台：资料组织与知识地图</h2>
+        <div class="grid" style="grid-template-rows: 1fr 1fr;">
+          <div class="grid g2">
+            <div class="image-wrap">
+              <div class="shot"><img src="MLpic/libraryworkspace.png" alt="资料库工作台截图" /></div>
+              <div class="caption">资料库工作台：批量上传、树状结构、章节与标签</div>
+            </div>
+            <div class="image-wrap">
+              <div class="shot"><img src="MLpic/knowledgemap.png" alt="知识地图截图" /></div>
+              <div class="caption">知识地图：课程、资料、错题、考点关系</div>
+            </div>
+          </div>
+          <div class="band">
+            <div class="panel"><h3>资料视图</h3><p>按章节、资料类型、标签组织课程材料。</p></div>
+            <div class="panel"><h3>质量报告</h3><p>发现 chunk 过短、乱码、重复率和缺少标题等问题。</p></div>
+            <div class="panel"><h3>课程报告</h3><p>可打印展示资料统计、错题、考点、模拟卷和运行记录。</p></div>
+            <div class="panel"><h3>演示闭环</h3><p>从上传资料到生成复习计划都能在页面中完成。</p></div>
+          </div>
+        </div>
+        <div class="footer"><span>界面围绕课程学习流程组织，而不是 API 表单堆叠</span><span>10 / 13</span></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="canvas">
+        <h2>可靠性与测试结果</h2>
+        <div class="grid g2" style="height: 330px;">
+          <div class="panel soft">
+            <h3>可靠性设计</h3>
+            <ul>
+              <li>AI Key 缺失时仍可用确定性 fallback 演示和测试。</li>
+              <li>资料入库使用 processing、ready、error 状态记录。</li>
+              <li>OpenClaw 不可用、超时或失败时保存错误信息。</li>
+              <li>不支持 OCR 的边界在 README、skill 和系统提示中明确。</li>
+            </ul>
+          </div>
+          <div class="panel">
+            <h3>测试覆盖</h3>
+            <ul>
+              <li>课程创建、归档、资料上传、删除和检索。</li>
+              <li>RAG 回答、citation、chunk 详情和错题本提示。</li>
+              <li>错题状态、变式题、考点约束和模拟卷生成。</li>
+              <li>OpenClaw 运行记录、考试日历、任务重排和每日计划。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="metric-row">
+          <div class="metric"><span class="num">6</span><span class="label">种子课程</span></div>
+          <div class="metric"><span class="num">13</span><span class="label">入库资料</span></div>
+          <div class="metric"><span class="num">9</span><span class="label">复习日历</span></div>
+          <div class="metric"><span class="num">1</span><span class="label">模拟卷记录</span></div>
+        </div>
+        <div class="footer"><span>验收重点：功能可运行、结果可解释、失败可定位</span><span>11 / 13</span></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="canvas">
+        <h2>总结：项目价值与后续方向</h2>
+        <div class="grid g2" style="height: 314px;">
+          <div class="panel soft">
+            <h3>项目价值</h3>
+            <p class="callout">将 OpenClaw 与课程 RAG 系统结合，把分散课程资料转化为可检索、可追溯、可规划的学习工作台。</p>
+            <div class="chips">
+              <span class="chip">可运行</span>
+              <span class="chip">可追溯</span>
+              <span class="chip">可审计</span>
+              <span class="chip">可扩展</span>
+            </div>
+          </div>
+          <div class="panel">
+            <h3>后续优化</h3>
+            <ul>
+              <li>补充更多真实错题、必考点和不考点示例。</li>
+              <li>引入向量检索或 BM25 + embedding 的混合检索。</li>
+              <li>增加 OCR 管线，覆盖扫描 PDF 与图片型课件。</li>
+              <li>为生成试卷和复习计划增加更细粒度评价指标。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="band">
+          <div class="panel"><h3>实施方案</h3><p>分层架构和清晰边界。</p></div>
+          <div class="panel"><h3>制作过程</h3><p>API、数据库、前端与智能体集成。</p></div>
+          <div class="panel"><h3>结果分析</h3><p>运行数据、截图与测试支撑。</p></div>
+          <div class="panel"><h3>课程要求</h3><p>OpenClaw 深度进入主流程。</p></div>
+        </div>
+        <div class="footer"><span>总结页</span><span>12 / 13</span></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="canvas">
+        <div class="thanks">
+          <div>
+            <h1>感谢垂听</h1>
+            <p>欢迎老师和同学批评指正</p>
+            <div class="chips" style="justify-content:center; margin-top: 28px;">
+              <span class="chip">Course RAG Learning Companion</span>
+              <span class="chip">OpenClaw 智能复习规划</span>
+              <span class="chip">RAG 可追溯问答</span>
+            </div>
+          </div>
+        </div>
+        <div class="footer"><span>答辩结束</span><span>13 / 13</span></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    let index = 0;
+
+    function show(next) {
+      index = Math.max(0, Math.min(slides.length - 1, next));
+      slides.forEach((slide, i) => slide.classList.toggle("active", i === index));
+      location.hash = `slide-${index + 1}`;
+    }
+
+    function fromHash() {
+      const match = location.hash.match(/slide-(\d+)/);
+      if (match) show(Number(match[1]) - 1);
+    }
+
+    window.addEventListener("hashchange", fromHash);
+    window.addEventListener("keydown", (event) => {
+      if (["ArrowRight", "PageDown", " "].includes(event.key)) {
+        event.preventDefault();
+        show(index + 1);
+      }
+      if (["ArrowLeft", "PageUp"].includes(event.key)) {
+        event.preventDefault();
+        show(index - 1);
+      }
+      if (event.key === "Home") show(0);
+      if (event.key === "End") show(slides.length - 1);
+      if (event.key.toLowerCase() === "p") window.print();
+    });
+
+    fromHash();
+  </script>
+</body>
+</html>

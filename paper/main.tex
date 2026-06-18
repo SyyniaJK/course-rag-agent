@@ -1,0 +1,548 @@
+\documentclass[UTF8,12pt,a4paper]{ctexart}
+
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{fvextra}
+\usepackage[most]{tcolorbox}
+\usepackage[backend=biber,style=gb7714-2015,sorting=none]{biblatex}
+
+\addbibresource{references.bib}
+\graphicspath{{../Paper_pic/}{figures/}}
+
+\geometry{left=2.6cm,right=2.6cm,top=2.8cm,bottom=2.8cm}
+\setstretch{1.35}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0.2em}
+\setlist{nosep,leftmargin=2.5em}
+
+\definecolor{mainblue}{HTML}{1F4E79}
+\definecolor{softgray}{HTML}{F5F7FA}
+\definecolor{linegray}{HTML}{D8DEE9}
+\definecolor{accentgreen}{HTML}{1F7A62}
+
+\DefineVerbatimEnvironment{CodeBlock}{Verbatim}{
+  fontsize=\small,
+  frame=single,
+  framesep=2mm,
+  rulecolor=\color{linegray},
+  breaklines=true,
+  breakanywhere=true
+}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=mainblue,
+  citecolor=accentgreen,
+  urlcolor=mainblue,
+  pdftitle={课程 RAG Agent 项目实施报告},
+  pdfauthor={课程项目小组}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{课程 RAG Agent 项目实施报告}
+\fancyhead[R]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\captionsetup{font=small,labelfont=bf}
+
+\newcommand{\placeholderfigure}[2]{
+  \begin{figure}[H]
+    \centering
+    \IfFileExists{#1}{
+      \includegraphics[width=0.92\linewidth]{#1}
+    }{
+      \begin{tcolorbox}[
+        width=0.92\linewidth,
+        colback=softgray,
+        colframe=linegray,
+        arc=1mm,
+        boxrule=0.6pt,
+        height=5.6cm,
+        valign=center,
+        halign=center
+      ]
+        待插入图片：\texttt{#1}\\[0.5em]
+        请将对应截图放入 \texttt{Paper\_pic/} 后重新编译。
+      \end{tcolorbox}
+    }
+    \caption{#2}
+  \end{figure}
+}
+
+\newcommand{\keyword}[1]{\textcolor{mainblue}{\textbf{#1}}}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  \vspace*{1.2cm}
+  {\zihao{2}\bfseries 面向课程资料管理与个性化复习规划的\\RAG 智学伴侣设计与实现\par}
+  \vspace{1.2cm}
+  {\zihao{4}《机器学习》课程项目实施报告\par}
+  \vspace{2.0cm}
+  \begin{tabular}{>{\bfseries}r l}
+    项目名称： & Course RAG Learning Companion \\
+    项目类型： & OpenClaw 辅助课程学习智能体 \\
+    小组成员： & 姓名一、姓名二、姓名三、姓名四、姓名五 \\
+    贡献比例： & 五名成员各 20\% \\
+    完成日期： & \today \\
+  \end{tabular}
+  \vfill
+  {\large 课程项目小组\par}
+\end{titlepage}
+
+\pagenumbering{Roman}
+
+\begin{abstract}
+  本项目是在 2025 年上海大学人工智能创新大赛获奖项目“智学伴侣——基于多模态大模型的自适应诊断系统”基础上进行的大幅度功能拓展。原项目强调面向学习诊断的智能交互，本项目进一步面向课程项目验收与日常备考场景，将 OpenClaw 作为核心智能代理能力嵌入课程资料管理、排考保存、全局复习日历、当日详细计划和 RAG 问答流程中，形成一个面向多课程学习场景的 RAG 智学伴侣系统。系统以后端 FastAPI 服务为核心，使用 SQLite 保存课程、资料、分块文本、错题、考点、模拟卷、排考时间、OpenClaw 运行记录、复习日历与每日任务等数据；在资料入库阶段支持 PDF、PPT/PPTX、Markdown、纯文本和 TeX 文件的文本抽取，并通过分块、规范化与词项索引构建可检索知识库；在问答阶段采用 BM25 风格的稀疏检索方法召回课程片段，再结合 DeepSeek/OpenAI-compatible 大模型生成带引用的中文回答。系统通过 OpenClaw 命令行代理生成课程复习计划、跨课程考试日历和当天详细安排，并将 prompt、执行步骤、token 使用量和结果写入审计日志。前端采用 React 与 Vite 构建课程资料工作台，提供批量上传、树状资料组织、知识地图、错题本、考点约束、模拟卷导出、排考日历和课程报告等功能。
+
+  从当前项目数据看，系统已预置 6 门课程，完成 13 份资料入库，生成约 204 个文本 chunk，并保存模拟卷、OpenClaw 运行与复习任务记录。自动化测试覆盖了课程管理、资料入库、RAG 检索问答、错题本、考点约束、模拟卷生成、OpenClaw 调用、资料质量检测和 Agent 消息持久化等关键路径。实验与测试结果表明，该系统能够在不依赖 OCR 的前提下，为可复制文本型课程资料提供可追溯、可扩展、可演示的智能学习辅助能力。
+\end{abstract}
+
+\noindent\textbf{关键词：} 检索增强生成；课程学习助手；OpenClaw；BM25；FastAPI；错题本；复习规划
+
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+\section{课程项目实施方案}
+
+\subsection{项目背景与设计思想}
+
+课程学习场景中的资料通常分散在课件、作业、历年题、答案解析和个人错题记录中。传统文件夹式管理能够保存文件，却难以回答“某个知识点在哪些资料中出现”“某道错题关联哪些考点”“模拟卷是否覆盖必考点并避开不考点”“距离考试还有多少天以及今天应完成什么任务”等复习决策问题。随着检索增强生成（Retrieval-Augmented Generation, RAG）方法的发展，系统可以先从外部知识库检索相关证据，再由生成模型组织回答，从而降低纯大模型问答的幻觉风险\cite{lewis2020retrieval}。本项目将这一思想应用于课程复习场景，目标不是构建一个只会聊天的通用问答入口，而是构建一个能够把资料、错题、考点、试卷、排考时间和复习计划统一起来的课程智能工作台。
+
+本项目延续并扩展了 2025 年上海大学人工智能创新大赛获奖项目“智学伴侣——基于多模态大模型的自适应诊断系统”的设计理念。与原型系统相比，本项目的拓展重点不再只是诊断某一次学习输入，而是面向完整课程周期构建可持续运行的学习基础设施：一方面增加课程资料入库、检索引用、错题与考点约束等工程化能力；另一方面把 OpenClaw 作为课程项目要求中的关键智能体能力，加入复习规划、排考时间保存、跨课程全局日历生成和当天详细计划生成流程，使系统从“会回答问题”扩展为“能组织复习过程”。
+
+项目的总体设计思想是“资料先入库、回答有依据、复习可追踪、规划可审计”。资料先入库意味着系统只对已上传并成功解析的课程材料进行检索和回答，不声称理解图片、扫描件或手写内容；回答有依据意味着 RAG 问答必须返回 citation 与高亮词，便于用户检查答案来源；复习可追踪意味着错题、必考点、不考点、模拟卷和每日任务都被结构化保存；规划可审计意味着 OpenClaw 生成复习计划时，系统同时保存 prompt、执行步骤、返回结果和 token 使用量，方便验收与复盘。
+
+\subsection{功能指标与边界}
+
+系统的功能指标围绕课程项目验收中的功能实现、性能指标、规范可靠性和理论水平展开。功能实现层面，系统需要支持课程管理、资料批量入库、课程知识检索、中文 RAG 问答、错题本维护、变式题生成、考点约束管理、模拟卷生成、排考时间保存、OpenClaw 全局复习日历、当天详细计划和课程报告输出。可靠性层面，系统需要在未配置云端模型密钥时仍然可运行，使用确定性 fallback 支撑演示和测试；在旧版 PPT 缺少转换器、PDF 无法抽取文本、OpenClaw 命令不可用或上传格式不支持时，需要返回明确错误而不是静默失败。规范性层面，系统应采用清晰的 API、类型定义和数据库表结构，前后端职责分离，测试覆盖主要业务链路。理论层面，系统应能解释 RAG、分块检索、BM25 风格评分、智能体规划和生成质量约束之间的关系。
+
+项目的边界同样明确。当前版本只处理可抽取文本，不实现 OCR；扫描版 PDF、截图、手写材料和课件图片中的文字不进入知识库。系统提供的是课程学习辅助能力，不替代教师判分或正式考试命题。大模型输出必须受检索资料、必考点和不考点约束，资料不足时应说明知识库依据不足。
+
+\subsection{系统总体架构}
+
+系统采用前后端分离但由后端统一托管静态资源的架构。前端由 React 与 Vite 构建，生产构建结果放置在 \texttt{static/} 目录下，由 FastAPI 对外提供页面入口。后端服务负责 API、资料解析、检索、生成、OpenClaw 调用和数据库读写。SQLite 数据库保存业务数据，\texttt{data/uploads/} 保存上传资料，\texttt{openclaw/} 目录保存 OpenClaw 工具说明和 Agent 行为规则。
+
+\placeholderfigure{system_flow.png}{系统总体流程图。建议由 \texttt{paper/system\_flow.mmd} 渲染后保存为 \texttt{Paper\_pic/system\_flow.png}。}
+
+从数据流看，用户首先在前端选择课程并上传资料。后端根据文件类型调用文本解析器，将 PDF 页、PPT 幻灯片或文本文件转换为若干段原始文本。系统随后对文本进行可选的 AI Markdown 清洗、规范化、分块和 token 化，并将 chunk 写入 SQLite。用户提问时，后端按课程与资料类型过滤 chunk，通过 BM25 风格评分召回片段，再调用大模型生成带引用回答。对于复习规划任务，后端会汇总课程资料、错题、必考点、不考点和检索片段，构造 OpenClaw prompt，通过 \texttt{openclaw agent --local --json} 调用代理，并将结果保存为运行记录或学习日历。
+
+\subsection{模块逻辑架构设计}
+
+系统按“资料层、检索生成层、OpenClaw 规划层、交互展示层”组织模块。资料层负责将课程、资料、chunk、错题、考点、排考和任务写入 SQLite；检索生成层负责把用户问题映射到课程资料证据并生成带引用回答；OpenClaw 规划层负责读取排考时间和课程上下文，生成跨课程全局复习日历，再将某一天的任务展开为上午、下午、晚上的详细执行计划；交互展示层负责把这些能力组织为前端工作台、知识地图、课程报告和日历页面。这样的分层使 OpenClaw 不只是一个外部聊天入口，而是系统规划能力的中心模块。
+
+\begin{table}[H]
+  \centering
+  \caption{系统模块逻辑分层}
+  \begin{tabularx}{\linewidth}{>{\bfseries}p{3.2cm}X}
+    \toprule
+    模块层次 & 设计职责 \\
+    \midrule
+    资料层 & 保存课程、资料、chunk、错题、考点、排考时间、学习日历和每日任务。 \\
+    检索生成层 & 根据课程和问题召回 chunk，构造 citation，并调用大模型生成有依据的回答。 \\
+    OpenClaw 规划层 & 汇总排考、资料、错题和考点，生成全局复习日历、重排未完成任务和当天详细计划。 \\
+    交互展示层 & 在 React 工作台展示资料库、知识地图、RAG 回答、OpenClaw 日历和课程报告。 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+核心 RAG 问答逻辑可概括为如下伪代码。该流程强调“先检索、再回答、后追踪”，避免模型脱离课程资料直接生成。
+
+\begin{CodeBlock}
+Algorithm RAG_Answer(course_id, question, source_types):
+  course <- get_course(course_id)
+  candidate_chunks <- load_chunks(course_id, source_types)
+  scored_chunks <- BM25_score(question, candidate_chunks)
+  contexts <- top_k(scored_chunks)
+
+  if contexts is empty:
+      return "知识库依据不足", citations=[]
+
+  prompt <- build_answer_prompt(question, contexts)
+  answer <- call_llm_or_fallback(prompt)
+  citations <- build_citations(contexts, question)
+  wrongbook_prompt <- infer_wrongbook_prompt(question, contexts)
+
+  return answer, citations, wrongbook_prompt
+\end{CodeBlock}
+
+OpenClaw 规划逻辑与普通问答不同。它不是只回答单个知识点，而是以排考时间为约束，以课程资料、错题、考点和未完成任务为上下文，生成可保存、可查询、可重排的复习计划。
+
+\begin{CodeBlock}
+Algorithm OpenClaw_Calendar(focus, replan):
+  schedules <- load_exam_schedules(review_enabled=true)
+  active_courses <- load_courses_with_schedules(schedules)
+
+  for each course in active_courses:
+      materials <- load_materials(course)
+      wrong_questions <- load_unmastered_wrong_questions(course)
+      required_scope <- load_required_scope(course)
+      excluded_scope <- load_excluded_scope(course)
+      retrieved <- search_knowledge(course, focus)
+      append course_context
+
+  prompt <- build_calendar_prompt(schedules, course_context, replan)
+  raw_output <- run_openclaw_cli(prompt)
+  tasks <- parse_calendar_tasks(raw_output)
+
+  calendar <- save_study_calendar(prompt, raw_output, tasks)
+  return calendar, tasks
+\end{CodeBlock}
+
+\subsection{关键技术路线}
+
+资料入库采用“多格式解析 + Markdown 清洗 + 固定窗口分块”的路线。文本、Markdown 与 TeX 文件直接按编码读取；PDF 优先使用 \texttt{pdftotext -layout} 保留版面结构，在工具不可用时回退到 \texttt{pypdf}；PPTX 使用 \texttt{python-pptx} 读取文本框和表格；旧版 PPT 需要 LibreOffice 或 soffice 转换为 PPTX。该方案避免了 OCR 的复杂性，使系统边界清晰、性能稳定。
+
+检索采用轻量级本地稀疏检索。系统将文本按中英文 token 规则切分，对每个 chunk 保存 \texttt{token\_text}，查询时计算词频、逆文档频率和长度归一化得分。BM25 是信息检索中经典的概率相关模型，其思想是在词频、文档频率和文档长度之间取得平衡\cite{robertson2009probabilistic}。本项目实现的评分函数可表示为：
+\begin{equation}
+  \operatorname{IDF}(t)=\log\left(1+\frac{N-n_t+0.5}{n_t+0.5}\right),
+\end{equation}
+\begin{equation}
+  \operatorname{score}(q,d)=
+  \sum_{t\in q}
+  \operatorname{IDF}(t)\cdot
+  \frac{f(t,d)(k_1+1)}{f(t,d)+k_1(1-b+b|d|/\overline{|d|})}.
+\end{equation}
+其中 \(N\) 为候选 chunk 数，\(n_t\) 为包含词项 \(t\) 的 chunk 数，\(f(t,d)\) 为词项在 chunk 中的频次，\(|d|\) 与 \(\overline{|d|}\) 分别表示当前 chunk 长度和平均长度。本项目还对查询字符串完整出现在 chunk 文本中的情况增加额外得分，以提高课程术语精确匹配时的召回排名。
+
+\section{项目的制作过程}
+
+\subsection{后端 API 与数据模型实现}
+
+后端入口位于 \texttt{app/main.py}，使用 FastAPI 定义 REST API，并通过 lifespan 在服务启动时初始化数据库。API 覆盖课程、资料、章节、标签、资料树、知识地图、资料质量报告、检索、问答、错题、考点、模拟卷、OpenClaw 运行、考试日程、学习任务和 Agent 消息等模块。服务对前端开放统一 JSON 接口，同时可通过 \texttt{/docs} 和 \texttt{/openapi.json} 生成机器可读文档，便于 OpenClaw 注册 HTTP 工具。
+
+数据库初始化逻辑位于 \texttt{app/db.py}。系统预置机器学习、信号与系统、数据库原理、算法、运筹学和计算机网络 6 门课程，并建立 \texttt{courses}、\texttt{materials}、\texttt{chunks}、\texttt{wrong\_questions}、\texttt{exam\_scope}、\texttt{mock\_exams}、\texttt{openclaw\_runs}、\texttt{study\_calendars}、\texttt{study\_tasks} 和 \texttt{agent\_messages} 等表。表结构体现了系统从资料管理到复习规划的闭环：资料进入 chunk 表后可以被问答引用，错题和考点可以约束试卷与计划，OpenClaw 和 Agent 的输出可以被保存并再次展示。
+
+\begin{table}[H]
+  \centering
+  \caption{核心数据表与作用}
+  \begin{tabularx}{\linewidth}{>{\bfseries}p{3.4cm}X}
+    \toprule
+    数据表 & 主要作用 \\
+    \midrule
+    \texttt{courses} & 保存课程代码、名称、学期和启用状态，是所有业务数据的根实体。 \\
+    \texttt{materials/chunks} & 保存上传资料元数据和可检索文本片段，是 RAG 问答的知识库基础。 \\
+    \texttt{wrong\_questions} & 保存错题、正确答案、解析、知识点、错误原因和掌握状态。 \\
+    \texttt{exam\_scope} & 保存必考点与不考点，约束模拟卷和复习计划生成。 \\
+    \texttt{openclaw\_runs} & 保存 OpenClaw 调用的 prompt、结果、步骤、命令、耗时和 token 使用量。 \\
+    \texttt{study\_calendars/tasks} & 保存考试复习总日历与每日任务，用于跨课程备考规划。 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{资料解析、清洗与质量检查}
+
+资料解析逻辑位于 \texttt{app/parsers.py}。系统首先根据后缀判断文件类型，拒绝不支持的格式。对于文本类文件，系统尝试 UTF-8、UTF-8 with BOM、GB18030 和 Latin-1 等编码；对于 PDF，系统优先调用 \texttt{pdftotext}，再使用 \texttt{pypdf} 作为回退；对于 PPTX，系统读取每页幻灯片中的文本框和表格；对于旧版 PPT，系统要求本地存在 LibreOffice 转换能力。该实现兼顾了课程资料中常见格式和部署简洁性。
+
+入库服务位于 \texttt{app/services.py}。文件上传后，系统会先在 \texttt{materials} 表中写入 processing 状态，再解析文本并生成 chunk。如果 AI 入库清洗开关启用且配置了模型密钥，系统会调用 \texttt{rewrite\_material\_section\_to\_markdown} 将抽取结果整理为更适合检索的 Markdown；如果未配置模型或清洗失败，系统保留原始抽取文本并继续入库。每个 chunk 会保存原文、位置、chunk 序号和 token 序列。若解析过程抛出错误，资料状态会更新为 error，并返回可解释的错误信息。
+
+为了提高验收和长期使用中的可靠性，系统实现了资料质量检查。检查规则包括资料是否 ready、是否生成 chunk、chunk 平均长度是否过短、是否存在乱码、重复率是否偏高、是否缺少章节标题、是否绑定章节和标签等。质量报告按分数分为 good、warning 和 poor，并保存问题列表与改进建议。该机制使资料入库不只是“上传成功”，而是能够暴露影响 RAG 效果的具体风险。
+
+\placeholderfigure{library_workspace.png}{资料库工作台截图。建议展示批量上传、资料树、章节或标签组织以及资料质量状态。}
+
+\subsection{RAG 问答与引用构造}
+
+RAG 问答由检索和生成两个阶段组成。检索阶段调用 \texttt{search\_knowledge}，根据课程、资料类型和 top-k 参数读取候选 chunk，再由 \texttt{app/retrieval.py} 中的评分函数排序。生成阶段调用 \texttt{generate\_answer}，把召回片段组织为带编号的上下文，并要求模型用中文先直接回答、再列出关键依据、最后给出复习建议。系统提示明确要求所有事实性结论引用来源编号；如果资料不足，则必须说明知识库没有足够依据。
+
+系统没有把 citation 仅作为文本附加在回答末尾，而是在 API 响应中返回结构化 citation。每条 citation 包含 chunk ID、material ID、课程名、资料类型、原文件名、位置、得分和 query highlights。前端可据此展示引用卡片，并允许用户打开 chunk 详情检查原始上下文。这种设计使问答结果具有可追溯性，也便于在论文验收中证明模型回答不是脱离课程资料的泛化输出。
+
+\placeholderfigure{rag_answer_citations.png}{RAG 问答截图。建议展示用户问题、中文回答、引用卡片和高亮词。}
+
+\subsection{错题、考点与模拟卷生成}
+
+错题本模块围绕“错题记录、知识点归因、掌握状态、变式训练”展开。用户可保存题目、学生答案、正确答案、解析、知识点和错误原因；当部分字段缺失且模型可用时，系统会调用 AI 辅助补全知识点、解析和错误原因。错题状态支持 unmastered、reviewing 和 mastered，便于后续复习计划优先处理未掌握内容。变式题生成会读取原错题信息，并要求模型保持知识点一致但变换题面和条件。
+
+考点模块将课程复习范围显式化。系统把考点状态分为 required 与 excluded，分别表示必考点和不考点。模拟卷生成时，后端会先读取这些约束，再检索课程资料作为命题依据，最后调用大模型生成 Markdown 或 LaTeX 格式试卷。若模型不可用，系统使用 fallback 模板生成结构化试卷；若模型可用，还会进行一次质量审查，检查格式、题量、必考点覆盖和不考点规避。该机制对应课程项目验收中的“功能实现”和“理论水平”，体现了约束式生成在课程命题场景中的必要性。
+
+\subsection{OpenClaw 排考日历与每日计划实现}
+
+OpenClaw 集成是项目的重要创新点之一，也是本课程项目中最能体现智能体能力的部分。项目并非只把 OpenClaw 作为外部聊天工具，而是在后端服务中把它纳入课程排考、全局复习日历和当天详细计划的数据流。具体而言，系统先通过 \texttt{/api/exam-schedules} 保存每门课程的考试时间、地点、备注和是否参与复习规划等信息；随后由 \texttt{/api/openclaw/exam-calendar} 汇总所有启用复习的课程，构造包含考试日期、课程资料、错题、必考点、不考点和最近检索片段的 prompt，交给 OpenClaw 生成跨课程全局复习日历；最后由 \texttt{/api/openclaw/daily-plan} 读取某一天的任务和课程上下文，生成当天上午、下午、晚上三个时段的详细执行计划。
+
+排考保存模块的作用是把现实考试约束转化为系统可计算的数据。每门课程在 \texttt{exam\_schedules} 表中拥有一条记录，字段包括考试时间 \texttt{exam\_at}、考试地点 \texttt{location}、备注 \texttt{notes} 和是否启用复习规划 \texttt{review\_enabled}。这种设计使 OpenClaw 生成复习日历时能够区分真正需要备考的课程和不参与规划的课程，并根据考试先后顺序安排复习优先级。测试中也验证了未启用复习规划的课程不会进入 OpenClaw prompt，从而避免全局日历被无关课程干扰。
+
+全局复习日历模块将 OpenClaw 输出从自然语言计划转化为结构化任务。后端在 \texttt{generate\_openclaw\_exam\_calendar} 中读取所有排考记录，并为每门课程补充资料、错题、必考点、不考点、模拟卷和检索片段。OpenClaw 需要输出包含 summary markdown 和 tasks 的 JSON 结构，系统随后解析任务日期、时段、课程 ID、标题和细节，并写入 \texttt{study\_calendars} 与 \texttt{study\_tasks} 表。若用户选择重排，系统会保留已经完成的任务，只对未完成任务进行重新规划，使计划既能自动生成，也能响应真实学习进度变化。
+
+当天详细计划模块负责把全局日历中的粗粒度 todo 细化为可执行安排。用户选择某个日期后，后端读取当天全部 \texttt{study\_tasks}，按课程补充资料、错题、考点、模拟卷和知识库检索片段，再调用 OpenClaw 生成 Markdown 计划。prompt 明确要求输出“上午、下午、晚上”三个二级标题，并为每个时段给出任务、资料依据、完成标准和预计产出。生成结果保存到 \texttt{daily\_study\_plans} 表，因此用户可以反复查看某一天的详细安排，而不是只能在对话窗口中临时看到一次。
+
+OpenClaw 调用还具有完整审计机制。课程复习计划写入 \texttt{openclaw\_runs}，全局复习日历写入 \texttt{study\_calendars}，每日计划写入 \texttt{daily\_study\_plans}；系统同时保存 prompt、原始响应、解析后的 Markdown、状态、错误信息和 token 使用量。若 OpenClaw 命令不存在、超时或返回非零状态，API 会返回清晰错误并保存失败记录。该机制使 OpenClaw 在项目中不是不可追踪的黑箱，而是可运行、可复核、可验收的智能体调度模块。
+
+\begin{CodeBlock}
+Algorithm Daily_OpenClaw_Plan(calendar_id, plan_date, focus):
+  calendar <- get_study_calendar(calendar_id)
+  tasks <- load_tasks(calendar_id, plan_date)
+  course_ids <- unique_course_ids(tasks)
+
+  for each course_id in course_ids:
+      course <- get_course(course_id)
+      materials <- load_materials(course_id)
+      wrong_questions <- load_unmastered_wrong_questions(course_id)
+      required_scope <- load_exam_scope(course_id, "required")
+      excluded_scope <- load_exam_scope(course_id, "excluded")
+      retrieved <- search_knowledge(course_id, task_titles)
+      append course_block
+
+  prompt <- build_daily_plan_prompt(calendar, tasks, course_block, focus)
+  markdown <- run_openclaw_cli(prompt)
+  plan <- save_daily_study_plan(calendar_id, plan_date, markdown)
+  return plan, markdown, token_usage
+\end{CodeBlock}
+
+\placeholderfigure{openclaw_planner.png}{OpenClaw 复习规划截图。建议展示运行步骤、token 使用量、生成的 Markdown 计划和审计记录。}
+
+\placeholderfigure{exam_calendar.png}{考试安排与全局复习日历截图。建议展示排考时间保存、跨课程日历任务和任务完成状态。}
+
+\placeholderfigure{daily_plan.png}{当天详细计划截图。建议展示 OpenClaw 生成的上午、下午、晚上分时段计划。}
+
+\subsection{前端工作台实现}
+
+前端入口位于 \texttt{frontend/src/main.tsx}。项目使用 React 19、TypeScript、Vite 和 lucide-react 构建单页应用，封装统一的 \texttt{api} 请求函数与业务类型。界面由 Agent 首页、资料库工作台、文件树视图、资料详情、质量报告、知识地图、OpenClaw 规划、考试日历和课程报告等组件组成。前端不是简单地把 API 暴露为表单，而是围绕课程学习流程组织交互，让用户可以从“选择课程”进入“资料入库”“问答”“错题”“考点”“模拟卷”“规划”和“报告”的完整链路。
+
+资料库工作台体现了多视角组织能力：用户既可以按章节、资料类型和标签查看资料，也可以通过知识地图观察课程、资料、错题和考点之间的关系。课程报告组件会把课程基本信息、资料统计、错题、考点、模拟卷和 OpenClaw 运行记录整理为可打印 Markdown 报告。这样的设计使系统既适合日常学习，也适合课程项目验收展示。
+
+\placeholderfigure{frontend_home.png}{前端首页截图。建议展示 Agent 输入区、课程选择和主要功能入口。}
+
+\placeholderfigure{knowledge_map.png}{知识地图截图。建议展示课程节点、资料节点、错题节点、考点节点及其关系。}
+
+\section{项目的结果分析}
+
+\subsection{当前运行数据}
+
+根据当前 \texttt{data/app.db} 的只读统计，系统已经预置 6 门种子课程，并完成 13 份资料入库，所有资料状态均为 ready。入库资料覆盖机器学习、算法、运筹学和计算机网络等课程，文件类型包括 PPTX、PDF 和 Markdown，合计生成约 204 个可检索 chunk。系统还保存了 1 份模拟卷、3 次 OpenClaw 运行、9 个复习日历和 153 个学习任务。当前错题表和考点表为空，说明后续验收前还需要补充错题与必考/不考范围，以便完整展示错题本和约束式命题功能。
+
+\begin{table}[H]
+  \centering
+  \caption{当前项目数据统计}
+  \begin{tabular}{l r}
+    \toprule
+    指标 & 数量 \\
+    \midrule
+    种子课程 & 6 \\
+    已入库 ready 资料 & 13 \\
+    可检索 chunk & 约 204 \\
+    模拟卷记录 & 1 \\
+    OpenClaw 运行记录 & 3 \\
+    复习日历 & 9 \\
+    学习任务 & 153 \\
+    错题记录 & 0 \\
+    必考/不考考点 & 0 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+这些数据说明系统已经具备跨课程资料管理和复习计划保存能力，尤其是 OpenClaw 相关数据已经不仅停留在一次性文本输出，而是形成了复习日历和学习任务记录。结果展示仍可进一步加强。建议在最终答辩前至少为一门课程补充若干错题、必考点和不考点，并重新生成模拟卷、全局复习日历和当天详细计划，以便截图能够完整反映“资料--问答--错题--考点--试卷--排考--日历--当天计划”的闭环。
+
+\subsection{OpenClaw 智能体效果分析}
+
+从功能结果看，OpenClaw 在本项目中承担了三类智能体任务。第一类是单课程复习规划，即根据指定课程、资料、错题和考点生成面向若干天的复习建议，并将运行过程保存为 \texttt{openclaw\_runs}。第二类是跨课程全局复习日历，即读取多门课程的排考时间，将不同考试之间的时间冲突、复习优先级和课程上下文统一纳入规划。第三类是当天详细计划，即把全局日历中的任务进一步细化为上午、下午和晚上三个时段的执行安排。这三类任务体现了 OpenClaw 从“问答代理”到“学习过程调度代理”的扩展。
+
+排考时间保存是全局规划质量的前提。若没有结构化考试时间，复习计划只能基于用户的自然语言描述进行粗略建议；加入 \texttt{exam\_schedules} 后，系统可以明确知道某门课程的考试日期、地点、备注以及是否参与复习规划。OpenClaw 因而能够把“距离考试的剩余天数”作为隐含约束，优先安排临近考试课程，跳过不启用复习的课程，并在重排时保留已经完成的学习任务。
+
+当天详细计划提升了复习计划的可执行性。全局日历通常只给出某天要复习的主题，而用户真正执行时还需要知道应阅读哪些资料、完成什么练习、如何判断任务完成。本项目在生成每日计划时，把当天任务、关联课程资料、错题、必考点和检索片段再次提供给 OpenClaw，要求其输出资料依据和完成标准。这样，OpenClaw 的结果不只是“今天复习第一章”，而是可以落到具体资料、具体时段和具体产出。
+
+\subsection{测试结果与可靠性}
+
+自动化测试位于 \texttt{tests/test\_api.py}，使用 FastAPI TestClient 对后端进行端到端接口测试。测试覆盖课程创建与归档、资料上传与检索、RAG 问答、错题状态更新、变式题生成、考点写入、模拟卷生成、OpenClaw 禁用与启用两种路径、资料树、知识地图、课程报告、资料预览限制、citation 与 chunk 详情、资料质量检查、Agent 消息持久化、考试日历、任务重排和每日计划保存等场景。测试环境通过环境变量关闭真实 AI 调用，确保结果可重复。
+
+\begin{table}[H]
+  \centering
+  \caption{主要测试场景}
+  \begin{tabularx}{\linewidth}{>{\bfseries}p{3.5cm}X}
+    \toprule
+    测试类别 & 覆盖内容 \\
+    \midrule
+    资料入库与检索 & Markdown 上传、chunk 生成、关键词检索、删除资料后 chunk 清理。 \\
+    RAG 问答 & 回答生成、错题本提示、citation chunk ID、高亮词和 chunk 详情查询。 \\
+    错题与考点 & 错题新增、状态更新、变式题生成、必考点保存和模拟卷生成。 \\
+    OpenClaw & 禁用状态记录、CLI 调用参数、运行记录保存、输出文本提取和乱码修复。 \\
+    学习规划 & 考试日历生成、已完成任务保留、每日计划保存和 token 使用量估算。 \\
+    前端支撑 API & 资料树、知识地图、质量报告、课程报告和 Agent 消息清空。 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+从可靠性角度看，项目有三个值得肯定的设计。第一，系统为 AI 和 OpenClaw 都提供了禁用或失败时的可解释路径，不会因为缺少 API Key 或本地命令而导致核心测试全部不可运行。第二，资料解析过程以状态字段记录 processing、ready 和 error，便于定位入库失败原因。第三，OpenClaw 调用保存审计信息，使单课程规划、全局日历和当天计划都可回放、可检查，而不是一次性输出后丢失上下文。
+
+\subsection{功能实现效果}
+
+项目的主要功能已经形成闭环。资料入库把多种课程文件转换为统一 chunk；RAG 问答把 chunk 检索结果转化为带来源的中文解释；错题本和考点模块把个人复习状态结构化；模拟卷模块依据必考点和不考点生成练习材料；排考模块把现实考试时间写入数据库；OpenClaw 模块把课程上下文、错题、考点和排考约束整合为全局复习日历与当天详细计划；前端工作台把这些能力组织为一个可交互的课程学习空间。
+
+与普通聊天机器人相比，该系统的优势在于知识来源和行为约束都更加明确。普通模型可能根据通用知识回答课程问题，而本系统要求先检索课程资料，并在回答中返回引用。普通复习计划往往只给出笼统建议，而本系统会读取当前课程资料、错题和考点，并把规划结果保存为可审计记录。普通文件管理工具只能展示文件列表，而本系统进一步提供资料质量检查、知识地图和课程报告，能辅助用户判断资料库是否适合用于复习。
+
+\subsection{局限性与改进方向}
+
+当前系统的首要局限是未实现 OCR，因此对扫描版 PDF、图片型课件和手写题目无能为力。这个边界在 README、OpenClaw skill 和系统提示中均已明确，能避免验收时产生能力误解。若未来需要扩展，可加入 OCR 预处理管线，但同时要处理识别错误、版面恢复和公式解析问题。
+
+第二个局限是检索仍以稀疏词项匹配为主，尚未引入向量嵌入。BM25 风格评分具有可解释、部署轻量和无需额外模型的优点，但在同义表达、跨语言术语和长问题语义匹配上可能不如向量检索。后续可以采用混合检索，将 BM25 的精确匹配能力与向量召回的语义泛化能力结合起来。
+
+第三个局限是当前数据库中的错题和考点示例不足。虽然接口与测试已经覆盖相关功能，但真实演示效果仍依赖用户录入若干错题、必考点和不考点。验收前建议围绕一门课程准备完整示例：上传课件，提出一个 RAG 问题，加入错题本，设置必考和不考范围，生成模拟卷，再调用 OpenClaw 生成复习计划。
+
+\section{小组分工}
+
+本项目按五名成员平均分配贡献比例，每人贡献 20\%。由于成员姓名需后续填写，本文先保留姓名占位。实际提交前，可将“姓名一”至“姓名五”替换为真实姓名，并在工作内容栏中根据最终开发记录微调表述。
+
+\begin{table}[H]
+  \centering
+  \caption{小组成员分工与贡献比例}
+  \begin{tabularx}{\linewidth}{>{\bfseries}p{2.5cm}p{2.2cm}X}
+    \toprule
+    成员 & 贡献比例 & 主要工作 \\
+    \midrule
+    姓名一 & 20\% & 负责项目需求分析、总体方案设计、RAG 技术路线梳理和报告统稿。 \\
+    姓名二 & 20\% & 负责 FastAPI 后端接口、SQLite 数据模型、课程与资料管理模块实现。 \\
+    姓名三 & 20\% & 负责资料解析、文本分块、BM25 风格检索、citation 与资料质量检查。 \\
+    姓名四 & 20\% & 负责错题本、考点约束、模拟卷生成、LLM prompt 与 fallback 机制。 \\
+    姓名五 & 20\% & 负责 React 前端工作台、OpenClaw 复习规划集成、测试与演示材料整理。 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{结论}
+
+本项目实现了一个面向课程资料管理与个性化复习规划的 RAG 智学伴侣。系统以 FastAPI 和 SQLite 构建可靠的本地后端，以 React 前端提供统一工作台，以 BM25 风格检索和大模型生成实现可追溯问答，并通过 OpenClaw 将资料、错题、考点、排考时间和考试日程转化为全局复习日历与当天详细计划。项目在功能上覆盖资料入库、课程问答、错题管理、考点约束、模拟卷、排考保存、OpenClaw 复习日历、每日计划和课程报告；在工程上具备清晰的数据模型、API 文档、失败回退和自动化测试；在理论上体现了 RAG、信息检索、智能体调度和约束式生成在课程学习场景中的结合。
+
+从课程项目要求看，系统既有可运行的项目成果，也具备可解释的实施方案、制作过程和结果分析。由于课程项目明确要求使用 OpenClaw 或 Seedance，本项目将 OpenClaw 放在复习规划主流程中，而不是作为附属工具：它读取系统内的排考、资料、错题和考点数据，生成可保存、可重排、可继续细化的学习计划。后续若继续完善，可优先补充真实错题与考点样例、增加向量检索或混合检索、引入 OCR 管线，并对生成试卷和复习计划加入更细粒度的评价指标。总体而言，该项目证明了将 OpenClaw 与课程 RAG 系统结合，可以有效提升课程资料复用、复习路径规划和学习过程追踪的自动化程度。
+
+\clearpage
+\appendix
+\section{图片采集清单}
+
+为保证最终 PDF 排版完整，建议在答辩或提交前将以下图片放入 \texttt{Paper\_pic/} 目录。文件名应使用英文、数字和下划线，避免中文路径或空格导致 Overleaf 编译失败。
+
+\begin{longtable}{>{\bfseries}p{4cm}p{10cm}}
+  \toprule
+  文件名 & 建议内容 \\
+  \midrule
+  \texttt{system\_flow.png} & 使用 \texttt{paper/system\_flow.mmd} 渲染的系统流程图。 \\
+  \texttt{frontend\_home.png} & 前端首页，展示 Agent 输入区、课程选择和主要功能入口。 \\
+  \texttt{library\_workspace.png} & 资料库工作台，展示批量上传、资料树、章节或标签管理。 \\
+  \texttt{rag\_answer\_citations.png} & RAG 问答页，展示回答、citation 卡片和高亮词。 \\
+  \texttt{knowledge\_map.png} & 知识地图页，展示课程、资料、错题和考点节点。 \\
+  \texttt{openclaw\_planner.png} & OpenClaw 规划页，展示运行步骤、token 使用量和复习计划。 \\
+  \texttt{exam\_calendar.png} & 考试安排页，展示排考时间保存、全局复习日历和任务状态。 \\
+  \texttt{daily\_plan.png} & 当天详细计划页，展示 OpenClaw 生成的分时段计划。 \\
+  \bottomrule
+\end{longtable}
+
+\clearpage
+\section{Mermaid 图源码}
+
+以下 Mermaid 源码均保留在 TeX 文件中，便于本地渲染后插入 \texttt{Paper\_pic/}。建议使用 VS Code Mermaid 插件、Mermaid CLI 或在线 Mermaid 渲染器分别导出为 PNG。
+
+\subsection{系统总体流程图}
+
+\begin{CodeBlock}
+flowchart LR
+  U[用户/课程资料] --> F[React 前端工作台]
+  F --> A[FastAPI 后端]
+  A --> P[PDF/PPT/Markdown/Tex 解析]
+  P --> C[文本清洗与分块]
+  C --> D[(SQLite: materials/chunks)]
+  Q[用户问题] --> A
+  A --> R[BM25 风格检索与 citation 构造]
+  R --> L[DeepSeek/OpenAI-compatible LLM]
+  L --> F
+  A --> E[排考时间保存]
+  E --> O[OpenClaw CLI]
+  A --> O
+  O --> G[全局复习日历]
+  G --> T[当天详细计划]
+  G --> D
+  T --> D
+\end{CodeBlock}
+
+\subsection{后端模块架构图}
+
+\begin{CodeBlock}
+flowchart TB
+  API[FastAPI 路由层 app/main.py]
+  SVC[业务服务层 app/services.py]
+  DB[(SQLite data/app.db)]
+  PARSE[资料解析 app/parsers.py]
+  RET[检索评分 app/retrieval.py]
+  LLM[LLM 封装 app/llm.py]
+  OC[OpenClaw CLI 调度]
+
+  API --> SVC
+  SVC --> DB
+  SVC --> PARSE
+  SVC --> RET
+  SVC --> LLM
+  SVC --> OC
+  PARSE --> DB
+  RET --> DB
+  OC --> DB
+\end{CodeBlock}
+
+\subsection{RAG 问答逻辑图}
+
+\begin{CodeBlock}
+flowchart TD
+  Q[用户问题] --> F1[选择课程与资料类型]
+  F1 --> C1[读取候选 chunks]
+  C1 --> S1[BM25 风格评分]
+  S1 --> K1[Top-k 片段]
+  K1 --> P1[构造带编号上下文 Prompt]
+  P1 --> M1[调用 LLM 或 fallback]
+  M1 --> A1[生成中文回答]
+  K1 --> CI[构造 citations 与 highlights]
+  A1 --> OUT[回答 + citations + 错题本提示]
+  CI --> OUT
+\end{CodeBlock}
+
+\subsection{OpenClaw 排考与复习日历逻辑图}
+
+\begin{CodeBlock}
+flowchart TD
+  EX[保存排考时间 exam_schedules] --> LOAD[读取启用复习的课程]
+  LOAD --> CTX[汇总资料/错题/必考点/不考点/检索片段]
+  CTX --> PROMPT[构造 OpenClaw 全局日历 Prompt]
+  PROMPT --> CLI[openclaw agent --local --json]
+  CLI --> PARSE[解析 summary_markdown 与 tasks]
+  PARSE --> CAL[(study_calendars)]
+  PARSE --> TASK[(study_tasks)]
+  TASK --> REPLAN{是否重排?}
+  REPLAN -->|是| KEEP[保留 done 任务]
+  KEEP --> PROMPT
+  TASK --> DAILY[选择某日期]
+  DAILY --> DPROMPT[构造当天详细计划 Prompt]
+  DPROMPT --> DCLI[OpenClaw 生成上午/下午/晚上计划]
+  DCLI --> DPLAN[(daily_study_plans)]
+\end{CodeBlock}
+
+\subsection{数据模型关系图}
+
+\begin{CodeBlock}
+erDiagram
+  COURSES ||--o{ MATERIALS : owns
+  COURSES ||--o{ CHUNKS : indexes
+  MATERIALS ||--o{ CHUNKS : splits_into
+  COURSES ||--o{ WRONG_QUESTIONS : records
+  COURSES ||--o{ EXAM_SCOPE : constrains
+  COURSES ||--o{ MOCK_EXAMS : generates
+  COURSES ||--o{ OPENCLAW_RUNS : audits
+  COURSES ||--o| EXAM_SCHEDULES : schedules
+  STUDY_CALENDARS ||--o{ STUDY_TASKS : contains
+  STUDY_CALENDARS ||--o{ DAILY_STUDY_PLANS : expands
+  COURSES ||--o{ STUDY_TASKS : assigns
+\end{CodeBlock}
+
+\clearpage
+\printbibliography[title={参考文献}]
+
+\end{document}

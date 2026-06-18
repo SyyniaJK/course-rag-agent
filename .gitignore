@@ -1,0 +1,27 @@
+__pycache__/
+.pytest_cache/
+.venv/
+data/
+*.pyc
+.env
+frontend/node_modules/
+
+# Local/editor files
+.DS_Store
+Thumbs.db
+*.log
+*:Zone.Identifier
+
+# LaTeX build artifacts
+*.aux
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+
+# Local archives / packaged exports
+*.zip
